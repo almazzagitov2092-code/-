@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Eclipse of Iron — 3D Dark Fantasy Action</title>
+    <meta
+      name="description"
+      content="A 3D dark-fantasy hack-and-slash browser game inspired by Berserk: Millennium Falcon Arc, featuring procedural gothic ruins, Dragonslayer combos, Berserker Armor rage, and towering Apostle bosses."
+    />
+    <meta property="og:title" content="Eclipse of Iron — 3D Dark Fantasy Action" />
+    <meta
+      property="og:description"
+      content="Wield the Dragonslayer, fire the prosthetic Hand Cannon, unleash the Berserker Armor, and execute towering Apostles in a moonlit gothic cathedral."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Roboto:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-state="title">
+    <!-- Isolated WebGL 3D Canvas Container -->
+    <div id="canvas-mount" class="canvas-mount" aria-hidden="true"></div>
+
+    <!-- Full-Screen Diegetic Screen FX Overlays (pointer-events: none) -->
+    <div id="berserk-vignette" class="fx-overlay berserk-vignette" aria-hidden="true"></div>
+    <div id="hit-flash" class="fx-overlay hit-flash" aria-hidden="true"></div>
+    <div id="parry-flash" class="fx-overlay parry-flash" aria-hidden="true"></div>
+
+    <!-- ================================================================ -->
+    <!-- PLAYING HUD (World-Matched Gothic Perimeter Clusters)             -->
+    <!-- ================================================================ -->
+    <div id="hud" class="hud" aria-label="Game HUD">
+      <!-- Top-Left: Vitality Bar + Segmented Crimson Berserk Rage Gauge -->
+      <div class="hud-top-left">
+        <div class="bar-block">
+          <div class="bar-header">
+            <span class="kicker" data-i18n="hpLabel">VITALITY</span>
+            <span id="hp-value" class="num-readout">120 / 120</span>
+          </div>
+          <div class="gothic-bar hp-bar">
+            <div id="hp-ghost" class="bar-ghost"></div>
+            <div id="hp-fill" class="bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="bar-block rage-block">
+          <div class="bar-header">
+            <span class="kicker" data-i18n="rageLabel">BERSERK RAGE</span>
+            <span id="rage-status" class="rage-status">25%</span>
+          </div>
+          <div class="gothic-bar rage-bar" id="rage-bar">
+            <div id="rage-fill" class="bar-fill"></div>
+            <div class="rage-segments" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Center: Boss Health Bar (Visible on Apostle Boss Waves) -->
+      <div id="boss-hud" class="boss-hud hidden" aria-live="polite">
+        <div class="boss-title-row">
+          <svg class="boss-crest" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2L17 9L12 14L7 9L12 2ZM12 14L17 19L12 22L7 19L12 14Z" fill="currentColor" />
+          </svg>
+          <span class="boss-name" data-i18n="bossTitle">APOSTLE OF THE ASHEN SPIRE</span>
+          <span id="boss-stun-label" class="boss-stun-label hidden" data-i18n="bossStunned"
+            >STAGGERED — STRIKE NOW</span
+          >
+        </div>
+        <div class="gothic-bar boss-bar">
+          <div id="boss-hp-ghost" class="bar-ghost"></div>
+          <div id="boss-hp-fill" class="bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Wave / Souls Readout + Utility Buttons (Mute, Pause) -->
+      <div class="hud-top-right">
+        <div class="score-cluster">
+          <div class="metric-col">
+            <span class="kicker" data-i18n="waveLabel">WAVE</span>
+            <span id="wave-value" class="hero-num">1</span>
+          </div>
+          <span class="metric-sep" aria-hidden="true">/</span>
+          <div class="metric-col">
+            <span class="kicker" data-i18n="scoreLabel">SOULS</span>
+            <span id="score-value" class="hero-num">0</span>
+          </div>
+        </div>
+
+        <div class="util-buttons">
+          <button
+            id="btn-hud-mute"
+            type="button"
+            class="icon-btn"
+            tabindex="-1"
+            data-i18n-aria="ariaMute"
+            aria-label="Toggle sound"
+          >
+            <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm2.5 0a7 7 0 0 0-4-6.3v2.2a4.8 4.8 0 0 1 0 8.2v2.2a7 7 0 0 0 4-6.3z"
+                fill="currentColor"
+              />
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 9v6h4l5 4V5L8 9H4zm14.3 3l2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+          <button
+            id="btn-hud-pause"
+            type="button"
+            class="icon-btn"
+            tabindex="-1"
+            data-i18n-aria="ariaPause"
+            aria-label="Pause game"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mid-Right: Dynamic Combo Counter -->
+      <div id="combo-panel" class="combo-panel hidden" aria-live="polite">
+        <span id="combo-count" class="combo-num">0</span>
+        <span class="combo-label" data-i18n="comboHits">HITS</span>
+      </div>
+
+      <!-- Center-Upper: Wave Banner & Combat Callouts (Parry / Guard Break / Berserk) -->
+      <div id="banner-toast" class="banner-toast hidden" aria-live="polite"></div>
+
+      <!-- Center-Lower: Contextual Boss Finisher Prompt -->
+      <div id="finisher-prompt" class="finisher-prompt hidden" aria-live="assertive">
+        <span id="finisher-prompt-text" data-i18n="finisherPrompt">PRESS [V] — EXECUTE FINISHER</span>
+      </div>
+
+      <!-- Bottom-Left (Desktop): Prosthetic Sub-Weapon Rack -->
+      <div class="weapon-rack" aria-label="Sub-weapons">
+        <button id="slot-cannon" type="button" class="weapon-slot" tabindex="-1">
+          <div class="weapon-icon-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 10h11l4-2v8l-4-2H3v-4zm15-1l3-1v8l-3-1V9zM5 15h4v3H5v-3z"
+                fill="currentColor"
+              />
+            </svg>
+            <span class="key-badge">1</span>
+          </div>
+          <div class="weapon-meta">
+            <span class="weapon-name" data-i18n="weaponCannon">Hand Cannon</span>
+            <span class="weapon-role" data-i18n="weaponCannonRole">Guard Break · Blast</span>
+          </div>
+          <div id="cd-cannon" class="weapon-cd-veil"></div>
+          <span id="cd-cannon-txt" class="weapon-cd-text"></span>
+        </button>
+
+        <button id="slot-crossbow" type="button" class="weapon-slot" tabindex="-1">
+          <div class="weapon-icon-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3l1 5h6l-4 3 4 3h-6l-1 7-1-7H5l4-3-4-3h6l1-5z"
+                fill="currentColor"
+              />
+            </svg>
+            <span class="key-badge">2</span>
+          </div>
+          <div class="weapon-meta">
+            <span class="weapon-name" data-i18n="weaponCrossbow">Crossbow</span>
+            <span class="weapon-role" data-i18n="weaponCrossbowRole">5-Bolt Stagger</span>
+          </div>
+          <div id="cd-crossbow" class="weapon-cd-veil"></div>
+          <span id="cd-crossbow-txt" class="weapon-cd-text"></span>
+        </button>
+
+        <button id="slot-knives" type="button" class="weapon-slot" tabindex="-1">
+          <div class="weapon-icon-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20 4l-7 11-2-2 9-9zm-8 12l-3 4-2-2 4-3 1 1zm-5-8l6 6-1.5 1.5L5.5 9.5 7 8z"
+                fill="currentColor"
+              />
+            </svg>
+            <span class="key-badge">3</span>
+          </div>
+          <div class="weapon-meta">
+            <span class="weapon-name" data-i18n="weaponKnives">Knives</span>
+            <span class="weapon-role" data-i18n="weaponKnivesRole">Homing · Combo</span>
+          </div>
+          <div id="cd-knives" class="weapon-cd-veil"></div>
+          <span id="cd-knives-txt" class="weapon-cd-text"></span>
+        </button>
+      </div>
+
+      <!-- Mobile Touch Controls (Floating Virtual Joystick + Gothic Action Cluster) -->
+      <div id="mobile-controls" class="mobile-controls" aria-label="Touch controls">
+        <div id="mobile-joystick" class="virtual-joystick" aria-label="Movement joystick">
+          <div class="joystick-ring"></div>
+          <div id="mobile-joystick-thumb" class="joystick-thumb"></div>
+        </div>
+
+        <div class="touch-actions">
+          <button
+            id="btn-touch-execute"
+            type="button"
+            class="touch-btn touch-execute hidden"
+            data-i18n="btnExecute"
+          >
+            EXECUTE
+          </button>
+          <button
+            id="btn-touch-berserk"
+            type="button"
+            class="touch-btn touch-berserk"
+            data-i18n="btnBerserk"
+          >
+            BERSERK
+          </button>
+          <div class="touch-sub-row">
+            <button id="btn-touch-cannon" type="button" class="touch-btn touch-sub" data-i18n="btnCannon">
+              CANNON
+            </button>
+            <button id="btn-touch-crossbow" type="button" class="touch-btn touch-sub" data-i18n="btnCrossbow">
+              BOW
+            </button>
+            <button id="btn-touch-knives" type="button" class="touch-btn touch-sub" data-i18n="btnKnives">
+              KNIFE
+            </button>
+          </div>
+          <div class="touch-main-row">
+            <button id="btn-touch-parry" type="button" class="touch-btn touch-sec" data-i18n="btnParry">
+              PARRY
+            </button>
+            <button id="btn-touch-dash" type="button" class="touch-btn touch-sec" data-i18n="btnDash">
+              DASH
+            </button>
+            <button id="btn-touch-attack" type="button" class="touch-btn touch-primary" data-i18n="btnAttack">
+              ATK
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TITLE SCREEN OVERLAY (Asymmetric Left-Third Gothic Lockup)        -->
+    <!-- ================================================================ -->
+    <section id="overlay-title" class="overlay overlay-title" aria-label="Title Screen">
+      <div class="title-scrim" aria-hidden="true"></div>
+      <div class="title-top-actions">
+        <button
+          id="btn-lang-title"
+          type="button"
+          class="lang-btn"
+          data-lang-toggle="true"
+          data-i18n-aria="ariaLang"
+          aria-label="Switch language"
+        >
+          RU | EN
+        </button>
+      </div>
+
+      <div class="title-stage">
+        <div class="title-lockup">
+          <svg class="brand-crest" viewBox="0 0 64 96" aria-hidden="true">
+            <path
+              d="M32 4 L48 28 L32 46 L16 28 Z M32 46 L52 68 L32 92 L12 68 Z M32 4 L32 92 M16 28 L48 68 M48 28 L16 68"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.2"
+              stroke-linejoin="miter"
+            />
+          </svg>
+          <h1 class="game-title" data-i18n="gameTitle">ECLIPSE OF IRON</h1>
+          <p class="game-subtitle" data-i18n="gameSubtitle">Millennium Cathedral Siege</p>
+
+          <div class="title-cta-group">
+            <button id="btn-start" type="button" class="gothic-cta" data-start="true" data-i18n="startGame">
+              Enter the Abyss
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p id="title-controls-hint" class="controls-hint" data-i18n="controlsHint">
+        WASD Move · Mouse Orbit · LMB Combo · RMB Parry · Space Dash · 1/2/3 Weapons · R Berserk · V Execute · P Pause
+      </p>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAUSE MODAL                                                       -->
+    <!-- ================================================================ -->
+    <section id="overlay-pause" class="overlay overlay-modal hidden" role="dialog" aria-modal="true">
+      <div class="gothic-card">
+        <h2 class="modal-title" data-i18n="pauseTitle">PAUSED</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" type="button" class="gothic-cta" data-i18n="resumeGame">
+            Resume Battle
+          </button>
+          <button id="btn-pause-restart" type="button" class="gothic-btn" data-i18n="restartGame">
+            Fight Again
+          </button>
+          <button
+            id="btn-lang-pause"
+            type="button"
+            class="gothic-btn"
+            data-lang-toggle="true"
+            data-i18n-aria="ariaLang"
+          >
+            RU | EN
+          </button>
+          <button id="btn-pause-title" type="button" class="gothic-btn-ghost" data-i18n="returnTitle">
+            Title Screen
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- BETWEEN-WAVE UPGRADE MODAL (Every 2 Waves — 3 Cards)              -->
+    <!-- ================================================================ -->
+    <section id="overlay-upgrade" class="overlay overlay-modal hidden" role="dialog" aria-modal="true">
+      <div class="gothic-card upgrade-card-shell">
+        <h2 class="modal-title" data-i18n="upgradeTitle">BLOOD OFFERING</h2>
+        <p class="modal-sub" data-i18n="upgradeSubtitle">
+          Choose a blessing before the next wave descends
+        </p>
+        <div id="upgrade-choices" class="upgrade-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- GAME OVER MODAL                                                   -->
+    <!-- ================================================================ -->
+    <section id="overlay-gameover" class="overlay overlay-modal hidden" role="dialog" aria-modal="true">
+      <div class="gothic-card gameover-card">
+        <h2 class="modal-title crimson-title" data-i18n="gameOverTitle">CLAIMED BY THE ECLIPSE</h2>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span class="kicker" data-i18n="waveReachedLabel">WAVE REACHED</span>
+            <span id="stat-wave" class="stat-val">1</span>
+          </div>
+          <div class="stat-tile">
+            <span class="kicker" data-i18n="killsLabel">SLAIN</span>
+            <span id="stat-kills" class="stat-val">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="kicker" data-i18n="maxComboLabel">MAX COMBO</span>
+            <span id="stat-combo" class="stat-val">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="kicker" data-i18n="scoreLabel">SOULS</span>
+            <span id="stat-score" class="stat-val">0</span>
+          </div>
+        </div>
+
+        <div class="best-row">
+          <span class="kicker" data-i18n="bestScoreLabel">BEST SOULS</span>
+          <span id="stat-best" class="best-val">0</span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-retry" type="button" class="gothic-cta" data-start="true" data-i18n="restartGame">
+            Fight Again
+          </button>
+          <button id="btn-gameover-title" type="button" class="gothic-btn-ghost" data-i18n="returnTitle">
+            Title Screen
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
